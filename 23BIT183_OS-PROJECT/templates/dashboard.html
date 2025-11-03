@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🖥️ Smart Process Monitor — Live Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #eef2f3;
+            color: #222;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: #0066cc; margin-bottom: 10px; }
+        h2 { color: #444; }
+        .metrics {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0px 3px 8px rgba(0,0,0,0.1);
+            width: 25%;
+            min-width: 220px;
+            margin: 10px;
+        }
+        .tables {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 45%;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        th, td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background: #0078d7;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .ok { color: green; font-weight: bold; }
+        .not { color: red; font-weight: bold; }
+        #chart {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+        .alerts {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+            padding: 10px;
+            margin-top: 20px;
+            width: 90%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .alert-item {
+            border-bottom: 1px solid #ddd;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🖥️ Smart Process Monitor — Live</h1>
+    <p>Polling every <b>5s</b></p>
+
+    <div class="metrics">
+        <div class="card"><h2>CPU</h2><p id="cpu">--%</p></div>
+        <div class="card"><h2>Memory</h2><p id="memory">--%</p></div>
+        <div class="card"><h2>Disk</h2><p id="disk">--%</p></div>
+    </div>
+
+    <canvas id="chart" width="900" height="300"></canvas>
+
+    <div class="tables">
+        <table id="topCpuTable">
+            <tr><th colspan="4">🔥 Top 5 CPU Processes</th></tr>
+            <tr><th>PID</th><th>Name</th><th>CPU %</th><th>Mem %</th></tr>
+        </table>
+
+        <table id="topMemTable">
+            <tr><th colspan="4">🧠 Top 5 Memory Processes</th></tr>
+            <tr><th>PID</th><th>Name</th><th>CPU %</th><th>Mem %</th></tr>
+        </table>
+    </div>
+
+    <div class="tables">
+        <table id="watchTable">
+            <tr><th colspan="3">🧩 Watched Processes</th></tr>
+            <tr><th>Name</th><th>Should Run</th><th>Status</th></tr>
+        </table>
+    </div>
+
+    <div class="alerts">
+        <h3>⚠️ Alerts Timeline (Last 10)</h3>
+        <div id="alertList"></div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('chart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    { label: 'CPU %', data: [], borderColor: 'red', fill: false },
+                    { label: 'Memory %', data: [], borderColor: 'green', fill: false },
+                    { label: 'Disk %', data: [], borderColor: 'blue', fill: false }
+                ]
+            },
+            options: { animation: false }
+        });
+
+        async function fetchData() {
+            const res = await fetch('/data');
+            const data = await res.json();
+
+            // ✅ Update metrics
+            document.getElementById('cpu').innerText = data.cpu.toFixed(1) + '%';
+            document.getElementById('memory').innerText = data.memory.toFixed(1) + '%';
+            document.getElementById('disk').innerText = data.disk.toFixed(1) + '%';
+
+            const time = new Date().toLocaleTimeString();
+            chart.data.labels.push(time);
+            chart.data.datasets[0].data.push(data.cpu);
+            chart.data.datasets[1].data.push(data.memory);
+            chart.data.datasets[2].data.push(data.disk);
+
+            if (chart.data.labels.length > 20) {
+                chart.data.labels.shift();
+                chart.data.datasets.forEach(ds => ds.data.shift());
+            }
+            chart.update();
+
+            // ✅ Top CPU Processes
+            const topCpu = document.getElementById('topCpuTable');
+            topCpu.innerHTML = '<tr><th colspan="4">🔥 Top 5 CPU Processes</th></tr><tr><th>PID</th><th>Name</th><th>CPU %</th><th>Mem %</th></tr>';
+            data.top_cpu.forEach(p => {
+                topCpu.innerHTML += `<tr><td>${p.pid}</td><td>${p.name}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`;
+            });
+
+            // ✅ Top Memory Processes
+            const topMem = document.getElementById('topMemTable');
+            topMem.innerHTML = '<tr><th colspan="4">🧠 Top 5 Memory Processes</th></tr><tr><th>PID</th><th>Name</th><th>CPU %</th><th>Mem %</th></tr>';
+            data.top_mem.forEach(p => {
+                topMem.innerHTML += `<tr><td>${p.pid}</td><td>${p.name}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`;
+            });
+
+            // ✅ Watched Processes
+            const watch = document.getElementById('watchTable');
+            watch.innerHTML = '<tr><th colspan="3">🧩 Watched Processes</th></tr><tr><th>Name</th><th>Should Run</th><th>Status</th></tr>';
+            data.proc_checks.forEach(proc => {
+                const status = proc.is_running ? '<span class="ok">✅ Running</span>' : '<span class="not">❌ Not Running</span>';
+                watch.innerHTML += `<tr><td>${proc.name}</td><td>${proc.should_be_running}</td><td>${status}</td></tr>`;
+            });
+
+            // ✅ Alerts Timeline
+            const alertDiv = document.getElementById('alertList');
+            alertDiv.innerHTML = "";
+            data.alerts.forEach(a => {
+                alertDiv.innerHTML += `<div class="alert-item">${a}</div>`;
+            });
+        }
+
+        setInterval(fetchData, 5000);
+        fetchData();
+    </script>
+</body>
+</html>

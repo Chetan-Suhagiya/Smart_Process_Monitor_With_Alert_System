@@ -1,0 +1,32 @@
+{
+  "interval_seconds": 5,
+  "thresholds": {
+    "cpu_percent": 80,
+    "memory_percent": 80,
+    "disk_percent": 90
+  },
+  "processes_to_watch": [
+    {"name": "python", "should_be_running": true}
+  ],
+  "alerts": {
+    "desktop": true,
+    "email": {
+      "enabled": false,
+      "smtp_server": "smtp.gmail.com",
+      "smtp_port": 587,
+      "from_email": "you@example.com",
+      "to_emails": ["ops@example.com"],
+      "username": "you@example.com",
+      "password": "YOUR_SMTP_PASSWORD"
+    }
+  },
+  "logging": {
+    "csv_file": "monitor_log.csv",
+    "keep_history_lines": 1000
+  },
+  "flask_dashboard": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 5001
+  }
+}
