@@ -1,4 +1,4 @@
-# Smart_Process_Monitor_With_Alert_System
+
 # Smart Process Monitor With Alert System
 
 This project is a real-time system monitoring tool built using Python, Flask, and psutil.  
@@ -7,9 +7,9 @@ A beautiful web dashboard displays live system metrics and process information, 
 
 This tool is designed as an Operating System subject mini-project to understand **process management**, **system resource monitoring**, **performance analysis**, and **alert handling** concepts.
 
----
 
-## 🚀 Features
+
+##  Features
 
 - Live CPU, RAM, and Disk usage monitoring
 - Real-time network upload and download speed
@@ -21,9 +21,9 @@ This tool is designed as an Operating System subject mini-project to understand 
 - Log history saved in CSV
 - Alerts supported (Desktop & Email config ready in config file)
 
----
 
-## 📂 Project Structure
+
+##  Project Structure
 
 | File | Purpose |
 |------|---------|
@@ -32,9 +32,9 @@ This tool is designed as an Operating System subject mini-project to understand 
 | `monitor_log.csv` | Logs of system metrics |
 | `requirements.txt` | Required Python libraries |
 
----
 
-## 🛠️ Technologies Used
+
+##  Technologies Used
 
 - Python 3
 - psutil (system data)
@@ -43,9 +43,9 @@ This tool is designed as an Operating System subject mini-project to understand 
 - plyer (desktop alerts)
 - JSON config
 
----
 
-## ⚙️ How It Works
+
+##  How It Works
 
 1. Reads settings from **config.json**
 2. Continuously collects system metrics
@@ -54,9 +54,9 @@ This tool is designed as an Operating System subject mini-project to understand 
 5. Logs data to `monitor_log.csv`
 6. Checks thresholds and can trigger alerts
 
----
 
-## 📑 Config File Overview (`config.json`)
+
+##  Config File Overview (`config.json`)
 
 Example settings:
 ```json
